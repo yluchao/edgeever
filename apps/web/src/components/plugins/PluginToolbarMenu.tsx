@@ -43,7 +43,6 @@ export const PluginToolbarMenuBody = ({
   groups,
   collapsedGroupIds,
   pendingAction,
-  runningActionKeys,
   error,
   onToggleGroup,
   onRunAction,
@@ -54,7 +53,6 @@ export const PluginToolbarMenuBody = ({
   groups: PluginToolbarGroup[];
   collapsedGroupIds: ReadonlySet<string>;
   pendingAction: string | null;
-  runningActionKeys?: ReadonlySet<string>;
   error: string | null;
   onToggleGroup: (pluginId: string) => void;
   onRunAction: (action: RegisteredPluginAction) => void;
@@ -67,18 +65,17 @@ export const PluginToolbarMenuBody = ({
 
   const renderAction = (action: RegisteredPluginAction, prefix: string) => {
     const key = actionKey(action);
-    const isRunning = pendingAction === key || Boolean(runningActionKeys?.has(key));
     return (
       <MenuItem
         key={`${prefix}:${key}`}
         className="gap-2"
-        disabled={pendingAction !== null || isRunning}
+        disabled={pendingAction !== null}
         onSelect={(event) => {
           event.preventDefault();
           onRunAction(action);
         }}
       >
-        {isRunning ? (
+        {pendingAction === key ? (
           <LoaderCircle className="h-4 w-4 animate-spin text-slate-500" />
         ) : action.type === "panel" ? (
           <PanelRightOpen className="h-4 w-4 text-slate-500" />
@@ -176,9 +173,6 @@ export const PluginToolbarMenu = ({
   const activePanelId = activePanel?.id ?? null;
 
   const groups = getPluginToolbarGroups(snapshot);
-  const runningActionKeys = new Set(
-    snapshot.runningCommands.map((item) => `command:${item.pluginId}:${item.commandId}`),
-  );
   const hasActions = groups.some((group) => group.actions.length > 0);
   const activePanelRegistered = Boolean(activePanelPluginId && activePanelId && snapshot.panels.some(
     (panel) => panel.pluginId === activePanelPluginId && panel.id === activePanelId
@@ -257,7 +251,6 @@ export const PluginToolbarMenu = ({
             groups={groups}
             collapsedGroupIds={collapsedGroupIds}
             pendingAction={pendingAction}
-            runningActionKeys={runningActionKeys}
             error={error}
             onToggleGroup={handleToggleGroup}
             onRunAction={(action) => { void runAction(action); }}
